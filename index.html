@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 在线俄罗斯方块 - 全球排行榜</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .container {
+            display: flex;
+            gap: 30px;
+            padding: 20px;
+            align-items: flex-start;
+            max-width: 1400px;
+        }
+
+        .game-area {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        #gameCanvas {
+            border: 3px solid #fff;
+            border-radius: 8px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+            display: block;
+            background: #000;
+        }
+
+        .info-panel {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            min-width: 280px;
+        }
+
+        .info-panel h2 {
+            margin-bottom: 20px;
+            font-size: 24px;
+            text-align: center;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .stat {
+            margin: 15px 0;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        #nextCanvas {
+            border: 2px solid #fff;
+            border-radius: 8px;
+            margin: 15px auto;
+            display: block;
+            background: #000;
+        }
+
+        .controls {
+            margin-top: 25px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .controls h3 {
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .controls p {
+            margin: 5px 0;
+            opacity: 0.9;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .leaderboard {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            min-width: 350px;
+            max-height: 800px;
+            overflow-y: auto;
+        }
+
+        .leaderboard h2 {
+            margin-bottom: 20px;
+            font-size: 24px;
+            text-align: center;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .leaderboard-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .leaderboard-list {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .leaderboard-item {
+            padding: 12px;
+            margin: 8px 0;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.2s;
+        }
+
+        .leaderboard-item:hover {
+            transform: translateX(5px);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .leaderboard-item.highlight {
+            background: rgba(255, 215, 0, 0.3);
+            border: 2px solid #ffd700;
+        }
+
+        .rank {
+            font-weight: bold;
+            font-size: 20px;
+            min-width: 40px;
+        }
+
+        .rank.gold { color: #ffd700; }
+        .rank.silver { color: #c0c0c0; }
+        .rank.bronze { color: #cd7f32; }
+
+        .player-info {
+            flex: 1;
+            padding: 0 15px;
+        }
+
+        .player-name {
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 3px;
+        }
+
+        .player-stats {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .player-score {
+            font-size: 24px;
+            font-weight: bold;
+            min-width: 80px;
+            text-align: right;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.5);
+            animation: popIn 0.3s ease-out;
+            max-width: 500px;
+        }
+
+        @keyframes popIn {
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .modal-content h2 {
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+
+        .modal-content p {
+            font-size: 18px;
+            margin: 10px 0;
+        }
+
+        .modal-content input {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            font-size: 16px;
+            text-align: left;
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+        }
+
+        .modal-content input:focus {
+            outline: none;
+            border-color: #FFE138;
+            background: #fff;
+            box-shadow: 0 0 15px rgba(255, 225, 56, 0.5);
+        }
+
+        .modal-content input::placeholder {
+            color: #999;
+        }
+
+        .modal-content .buttons {
+            margin-top: 30px;
+        }
+
+        .online-status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.online {
+            background: #00ff00;
+        }
+
+        .status-dot.offline {
+            background: #ff0000;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .player-count {
+            text-align: center;
+            font-size: 14px;
+            opacity: 0.9;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 1200px) {
+            .container {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="game-area">
+            <canvas id="gameCanvas" width="300" height="600"></canvas>
+        </div>
+
+        <div class="info-panel">
+            <h2>🎮 在线俄罗斯方块</h2>
+
+            <div class="online-status">
+                <span class="status-dot online"></span>
+                <span>全球在线模式</span>
+            </div>
+
+            <div class="stat">
+                <div class="stat-label">玩家昵称</div>
+                <div class="stat-value" id="playerName" style="font-size: 20px;">未设置</div>
+            </div>
+
+            <button onclick="logout()" style="width: 100%; margin-top: 10px; padding: 8px; font-size: 14px; background: #ff5722;">
+                🚪 退出登录
+            </button>
+
+            <div class="stat">
+                <div class="stat-label">得分</div>
+                <div class="stat-value" id="score">0</div>
+            </div>
+
+            <div class="stat">
+                <div class="stat-label">等级</div>
+                <div class="stat-value" id="level">1</div>
+            </div>
+
+            <div class="stat">
+                <div class="stat-label">消除行数</div>
+                <div class="stat-value" id="lines">0</div>
+            </div>
+
+            <div class="stat">
+                <div class="stat-label">下一个</div>
+                <canvas id="nextCanvas" width="120" height="120"></canvas>
+            </div>
+
+            <div class="buttons">
+                <button id="startBtn" onclick="startGame()">开始游戏</button>
+                <button id="pauseBtn" onclick="togglePause()" disabled>暂停</button>
+            </div>
+
+            <div class="controls">
+                <h3>⌨️ 操作说明</h3>
+                <p>← → : 左右移动</p>
+                <p>↓ : 快速下落</p>
+                <p>↑ : 旋转方块</p>
+                <p>空格 : 直接落地</p>
+                <p>P : 暂停/继续</p>
+            </div>
+        </div>
+
+        <div class="leaderboard">
+            <h2>🏆 全球排行榜</h2>
+
+            <div class="leaderboard-tabs">
+                <div class="tab active" onclick="switchTab('global')">全球榜</div>
+                <div class="tab" onclick="switchTab('today')">今日榜</div>
+            </div>
+
+            <div class="player-count" id="playerCount">
+                正在加载排行榜...
+            </div>
+
+            <div class="leaderboard-list" id="leaderboardList">
+                <!-- 排行榜内容 -->
+            </div>
+
+            <button onclick="refreshLeaderboard()" style="width: 100%; margin-top: 15px;">
+                🔄 刷新排行榜
+            </button>
+
+            <div style="margin-top: 15px; display: flex; gap: 10px;">
+                <button onclick="clearMyScore()" style="flex: 1; background: #ff9800; font-size: 13px;">
+                    🗑️ 清除我的成绩
+                </button>
+                <button onclick="clearAllScores()" style="flex: 1; background: #f44336; font-size: 13px;">
+                    ⚠️ 清空所有数据
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 登录/注册弹窗 -->
+    <div class="modal" id="nameModal">
+        <div class="modal-content" style="max-width: 400px;">
+            <h2 id="authTitle">🎮 欢迎来到在线俄罗斯方块！</h2>
+
+            <!-- 登录表单 -->
+            <div id="loginForm">
+                <p style="margin-bottom: 20px;">请登录你的账号</p>
+                <input type="text" id="loginUsername" placeholder="用户名" maxlength="20" style="width: 100%; margin-bottom: 10px;">
+                <input type="password" id="loginPassword" placeholder="密码" maxlength="50" style="width: 100%; margin-bottom: 15px;" onkeypress="if(event.key==='Enter')login()">
+                <div class="buttons">
+                    <button onclick="login()" style="flex: 1;">登录</button>
+                </div>
+                <p style="font-size: 14px; opacity: 0.8; margin-top: 15px;">
+                    还没有账号？<a href="javascript:void(0)" onclick="showRegisterForm()" style="color: #FFE138; text-decoration: underline;">立即注册</a>
+                </p>
+            </div>
+
+            <!-- 注册表单 -->
+            <div id="registerForm" style="display: none;">
+                <p style="margin-bottom: 20px;">创建新账号</p>
+                <input type="text" id="registerUsername" placeholder="用户名（2-20个字符）" maxlength="20" style="width: 100%; margin-bottom: 10px;">
+                <input type="password" id="registerPassword" placeholder="密码（至少6个字符）" maxlength="50" style="width: 100%; margin-bottom: 10px;">
+                <input type="password" id="registerPasswordConfirm" placeholder="确认密码" maxlength="50" style="width: 100%; margin-bottom: 15px;" onkeypress="if(event.key==='Enter')register()">
+                <div class="buttons">
+                    <button onclick="register()" style="flex: 1; background: #4CAF50;">注册</button>
+                </div>
+                <p style="font-size: 14px; opacity: 0.8; margin-top: 15px;">
+                    已有账号？<a href="javascript:void(0)" onclick="showLoginForm()" style="color: #FFE138; text-decoration: underline;">返回登录</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 游戏结束弹窗 -->
+    <div class="modal" id="gameOver">
+        <div class="modal-content">
+            <h2>🎊 游戏结束！</h2>
+            <p>玩家: <span id="finalName"></span></p>
+            <p>得分: <span id="finalScore">0</span></p>
+            <p>等级: <span id="finalLevel">1</span></p>
+            <p>消除行数: <span id="finalLines">0</span></p>
+            <p style="font-size: 16px; margin-top: 20px;" id="rankMessage"></p>
+            <div class="buttons">
+                <button onclick="restartGame()">再来一局</button>
+                <button onclick="logoutAndRestart()" style="background: #ff5722;">退出登录</button>
+                <button onclick="exitGame()" style="background: #dc3545;">退出游戏</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 游戏配置（与之前相同）
+        const BLOCK_SIZE = 30;
+        const COLS = 10;
+        const ROWS = 20;
+        const COLORS = [
+            '#FF0D72', '#0DC2FF', '#0DFF72',
+            '#F538FF', '#FF8E0D', '#FFE138', '#3877FF'
+        ];
+
+        const SHAPES = [
+            [[1,1,1,1]], [[1,1],[1,1]], [[0,1,0],[1,1,1]],
+            [[1,0,0],[1,1,1]], [[0,0,1],[1,1,1]],
+            [[0,1,1],[1,1,0]], [[1,1,0],[0,1,1]]
+        ];
+
+        // 游戏状态
+        let canvas, ctx, nextCanvas, nextCtx;
+        let board = [];
+        let currentPiece = null;
+        let nextPiece = null;
+        let score = 0;
+        let level = 1;
+        let lines = 0;
+        let gameLoop = null;
+        let isPaused = false;
+        let gameStarted = false;
+        let dropInterval = 1000;
+        let lastDropTime = 0;
+        let playerNickname = '';
+        let currentTab = 'global';
+        let currentUserId = null; // 当前登录用户ID
+
+        // 初始化
+        window.onload = function() {
+            canvas = document.getElementById('gameCanvas');
+            ctx = canvas.getContext('2d');
+            nextCanvas = document.getElementById('nextCanvas');
+            nextCtx = nextCanvas.getContext('2d');
+
+            initBoard();
+            checkLogin();
+            loadLeaderboard();
+
+            document.addEventListener('keydown', handleKeyPress);
+
+            // 定时刷新排行榜
+            setInterval(loadLeaderboard, 30000);
+        };
+
+        // ========== 账号管理系统 ==========
+
+        // 获取所有账号数据
+        function getAllAccounts() {
+            return JSON.parse(localStorage.getItem('tetrisAccounts') || '[]');
+        }
+
+        // 保存账号数据
+        function saveAccount(account) {
+            const accounts = getAllAccounts();
+            accounts.push(account);
+            localStorage.setItem('tetrisAccounts', JSON.stringify(accounts));
+        }
+
+        // 检查登录状态
+        function checkLogin() {
+            const savedUserId = localStorage.getItem('tetrisCurrentUser');
+            if (savedUserId) {
+                const accounts = getAllAccounts();
+                const account = accounts.find(acc => acc.id === savedUserId);
+                if (account) {
+                    currentUserId = savedUserId;
+                    playerNickname = account.username;
+                    document.getElementById('playerName').textContent = playerNickname;
+                    return;
+                }
+            }
+            // 未登录，显示登录界面
+            showLoginForm();
+            document.getElementById('nameModal').style.display = 'flex';
+        }
+
+        // 显示登录表单
+        function showLoginForm() {
+            document.getElementById('loginForm').style.display = 'block';
+            document.getElementById('registerForm').style.display = 'none';
+            document.getElementById('authTitle').textContent = '🎮 欢迎来到在线俄罗斯方块！';
+            setTimeout(() => {
+                document.getElementById('loginUsername').focus();
+            }, 100);
+        }
+
+        // 显示注册表单
+        function showRegisterForm() {
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('registerForm').style.display = 'block';
+            document.getElementById('authTitle').textContent = '📝 创建新账号';
+            setTimeout(() => {
+                document.getElementById('registerUsername').focus();
+            }, 100);
+        }
+
+        // 登录
+        function login() {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+
+            if (!username || !password) {
+                alert('请输入用户名和密码！');
+                return;
+            }
+
+            const accounts = getAllAccounts();
+            const account = accounts.find(acc => acc.username === username);
+
+            if (!account) {
+                alert('用户名不存在！请先注册。');
+                return;
+            }
+
+            if (account.password !== password) {
+                alert('密码错误！');
+                return;
+            }
+
+            // 登录成功
+            currentUserId = account.id;
+            playerNickname = account.username;
+            localStorage.setItem('tetrisCurrentUser', currentUserId);
+            document.getElementById('playerName').textContent = playerNickname;
+            document.getElementById('nameModal').style.display = 'none';
+
+            // 清空输入框
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPassword').value = '';
+
+            alert(`欢迎回来，${playerNickname}！`);
+        }
+
+        // 注册
+        function register() {
+            const username = document.getElementById('registerUsername').value.trim();
+            const password = document.getElementById('registerPassword').value;
+            const passwordConfirm = document.getElementById('registerPasswordConfirm').value;
+
+            // 验证用户名
+            if (username.length < 2 || username.length > 20) {
+                alert('用户名长度必须在2-20个字符之间！');
+                return;
+            }
+
+            // 验证密码
+            if (password.length < 6) {
+                alert('密码至少需要6个字符！');
+                return;
+            }
+
+            if (password !== passwordConfirm) {
+                alert('两次输入的密码不一致！');
+                return;
+            }
+
+            // 检查用户名是否已存在
+            const accounts = getAllAccounts();
+            if (accounts.some(acc => acc.username === username)) {
+                alert('用户名已被注册！请选择其他用户名。');
+                return;
+            }
+
+            // 创建新账号
+            const newAccount = {
+                id: 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                username: username,
+                password: password,
+                createdAt: new Date().toISOString()
+            };
+
+            saveAccount(newAccount);
+
+            // 自动登录
+            currentUserId = newAccount.id;
+            playerNickname = newAccount.username;
+            localStorage.setItem('tetrisCurrentUser', currentUserId);
+            document.getElementById('playerName').textContent = playerNickname;
+            document.getElementById('nameModal').style.display = 'none';
+
+            // 清空输入框
+            document.getElementById('registerUsername').value = '';
+            document.getElementById('registerPassword').value = '';
+            document.getElementById('registerPasswordConfirm').value = '';
+
+            alert(`注册成功！欢迎你，${playerNickname}！`);
+        }
+
+        // 退出登录
+        function logout() {
+            if (gameStarted && !isPaused) {
+                const confirmed = confirm('游戏正在进行中，退出登录将结束当前游戏。确定要退出吗？');
+                if (!confirmed) return;
+
+                // 结束当前游戏但不保存分数
+                if (gameLoop) {
+                    clearInterval(gameLoop);
+                }
+                gameStarted = false;
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('pauseBtn').disabled = true;
+            } else {
+                const confirmed = confirm('确定要退出登录吗？');
+                if (!confirmed) return;
+            }
+
+            // 清除登录状态
+            localStorage.removeItem('tetrisCurrentUser');
+            currentUserId = null;
+            playerNickname = '';
+            document.getElementById('playerName').textContent = '未登录';
+
+            // 重置游戏
+            initBoard();
+            score = 0;
+            level = 1;
+            lines = 0;
+            updateDisplay();
+
+            // 显示登录界面
+            showLoginForm();
+            document.getElementById('nameModal').style.display = 'flex';
+        }
+
+        // 退出登录并重新开始（从游戏结束界面）
+        function logoutAndRestart() {
+            // 关闭游戏结束弹窗
+            document.getElementById('gameOver').style.display = 'none';
+
+            // 清除登录状态
+            localStorage.removeItem('tetrisCurrentUser');
+            currentUserId = null;
+            playerNickname = '';
+            document.getElementById('playerName').textContent = '未登录';
+
+            // 重置按钮状态
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('pauseBtn').disabled = true;
+
+            // 重置游戏
+            initBoard();
+            score = 0;
+            level = 1;
+            lines = 0;
+            updateDisplay();
+
+            // 显示登录界面
+            showLoginForm();
+            document.getElementById('nameModal').style.display = 'flex';
+        }
+
+        // 退出游戏
+        function exitGame() {
+            const confirmed = confirm('确定要退出游戏吗？');
+            if (confirmed) {
+                window.close(); // 尝试关闭窗口
+                // 如果无法关闭（某些浏览器限制），显示提示
+                setTimeout(() => {
+                    alert('请手动关闭此标签页/窗口');
+                }, 100);
+            }
+        }
+
+        // 切换排行榜标签
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            loadLeaderboard();
+        }
+
+        // 加载排行榜
+        function loadLeaderboard() {
+            // 从 localStorage 获取所有玩家记录
+            const allScores = JSON.parse(localStorage.getItem('globalTetrisScores') || '[]');
+
+            // 根据标签过滤
+            let filteredScores = allScores;
+            if (currentTab === 'today') {
+                const today = new Date().toDateString();
+                filteredScores = allScores.filter(s => new Date(s.timestamp).toDateString() === today);
+            }
+
+            // 排序
+            filteredScores.sort((a, b) => b.score - a.score);
+
+            // 显示前50名
+            const topScores = filteredScores.slice(0, 50);
+
+            displayLeaderboard(topScores);
+
+            // 显示玩家数量（现在每个玩家只有一条最高分记录）
+            document.getElementById('playerCount').textContent =
+                `共有 ${allScores.length} 名玩家`;
+        }
+
+        // 显示排行榜
+        function displayLeaderboard(scores) {
+            const list = document.getElementById('leaderboardList');
+            list.innerHTML = '';
+
+            if (scores.length === 0) {
+                list.innerHTML = '<div style="text-align:center;padding:20px;opacity:0.7;">暂无记录</div>';
+                return;
+            }
+
+            scores.forEach((entry, index) => {
+                const item = document.createElement('div');
+                item.className = 'leaderboard-item';
+
+                // 高亮当前玩家
+                if (entry.nickname === playerNickname) {
+                    item.classList.add('highlight');
+                }
+
+                const rankClass = index === 0 ? 'gold' : index === 1 ? 'silver' : index === 2 ? 'bronze' : '';
+                const rankEmoji = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : '';
+
+                item.innerHTML = `
+                    <div class="rank ${rankClass}">${rankEmoji} #${index + 1}</div>
+                    <div class="player-info">
+                        <div class="player-name">${entry.nickname}</div>
+                        <div class="player-stats">等级 ${entry.level} · ${entry.lines} 行 · ${new Date(entry.timestamp).toLocaleDateString()}</div>
+                    </div>
+                    <div class="player-score">${entry.score.toLocaleString()}</div>
+                `;
+
+                list.appendChild(item);
+            });
+        }
+
+        // 刷新排行榜
+        function refreshLeaderboard() {
+            loadLeaderboard();
+            // 添加刷新动画
+            const btn = event.target;
+            btn.textContent = '🔄 刷新中...';
+            setTimeout(() => {
+                btn.textContent = '🔄 刷新排行榜';
+            }, 500);
+        }
+
+        // 清除我的成绩
+        function clearMyScore() {
+            if (!playerNickname) {
+                alert('你还没有登录账号！');
+                return;
+            }
+
+            const confirmed = confirm(`确定要清除"${playerNickname}"的成绩记录吗？\n\n此操作不可恢复！`);
+            if (!confirmed) return;
+
+            const allScores = JSON.parse(localStorage.getItem('globalTetrisScores') || '[]');
+            const filteredScores = allScores.filter(s => s.nickname !== playerNickname);
+
+            if (filteredScores.length === allScores.length) {
+                alert('没有找到你的成绩记录！');
+                return;
+            }
+
+            localStorage.setItem('globalTetrisScores', JSON.stringify(filteredScores));
+            loadLeaderboard();
+            alert(`已成功清除"${playerNickname}"的成绩记录！`);
+        }
+
+        // 清空所有数据
+        function clearAllScores() {
+            const confirmed1 = confirm('⚠️ 警告：此操作将清空所有玩家的排行榜数据！\n\n确定要继续吗？');
+            if (!confirmed1) return;
+
+            const confirmed2 = confirm('⚠️ 最后确认：真的要清空所有数据吗？\n\n这将删除所有玩家的成绩记录，此操作不可恢复！');
+            if (!confirmed2) return;
+
+            localStorage.removeItem('globalTetrisScores');
+            loadLeaderboard();
+            alert('✅ 已清空所有排行榜数据！');
+        }
+
+        // 保存分数到全球排行榜（每个账号只保存最高分）
+        function saveGlobalScore() {
+            const allScores = JSON.parse(localStorage.getItem('globalTetrisScores') || '[]');
+
+            // 查找是否已有该用户的记录
+            const existingIndex = allScores.findIndex(s => s.nickname === playerNickname);
+
+            const newRecord = {
+                nickname: playerNickname,
+                score: score,
+                level: level,
+                lines: lines,
+                timestamp: new Date().toISOString()
+            };
+
+            let isNewHighScore = false;
+
+            if (existingIndex !== -1) {
+                // 如果已有记录，比较分数
+                if (score > allScores[existingIndex].score) {
+                    // 新分数更高，更新记录
+                    allScores[existingIndex] = newRecord;
+                    isNewHighScore = true;
+                }
+                // 否则不更新
+            } else {
+                // 没有记录，添加新记录
+                allScores.push(newRecord);
+                isNewHighScore = true;
+            }
+
+            // 只保留最多1000个玩家记录（按分数排序后取前1000）
+            const topScores = allScores.sort((a, b) => b.score - a.score).slice(0, 1000);
+
+            localStorage.setItem('globalTetrisScores', JSON.stringify(topScores));
+
+            // 重新加载排行榜
+            loadLeaderboard();
+
+            // 显示排名
+            const myRank = topScores.findIndex(s => s.nickname === playerNickname) + 1;
+
+            if (isNewHighScore) {
+                document.getElementById('rankMessage').textContent =
+                    `🎉 新纪录！你的排名: 全球第 ${myRank} 名！`;
+            } else {
+                const myBestScore = topScores.find(s => s.nickname === playerNickname);
+                document.getElementById('rankMessage').textContent =
+                    `本次得分: ${score.toLocaleString()} | 最高分: ${myBestScore.score.toLocaleString()} (第 ${myRank} 名)`;
+            }
+        }
+
+        // 游戏逻辑（与之前相同）
+        function initBoard() {
+            board = Array(ROWS).fill().map(() => Array(COLS).fill(0));
+        }
+
+        function createPiece() {
+            const shapeIndex = Math.floor(Math.random() * SHAPES.length);
+            const shape = SHAPES[shapeIndex];
+            return {
+                shape: shape,
+                color: COLORS[shapeIndex],
+                x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2),
+                y: 0
+            };
+        }
+
+        function startGame() {
+            if (!playerNickname) {
+                alert('请先设置昵称！');
+                document.getElementById('nameModal').style.display = 'flex';
+                return;
+            }
+
+            initBoard();
+            score = 0;
+            level = 1;
+            lines = 0;
+            isPaused = false;
+            gameStarted = true;
+            dropInterval = 1000;
+
+            currentPiece = createPiece();
+            nextPiece = createPiece();
+
+            updateDisplay();
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('pauseBtn').disabled = false;
+
+            lastDropTime = Date.now();
+            gameLoop = setInterval(update, 50);
+        }
+
+        function update() {
+            if (isPaused) return;
+            const now = Date.now();
+            if (now - lastDropTime > dropInterval) {
+                moveDown();
+                lastDropTime = now;
+            }
+            draw();
+        }
+
+        function draw() {
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = '#333';
+            for (let i = 0; i <= ROWS; i++) {
+                ctx.beginPath();
+                ctx.moveTo(0, i * BLOCK_SIZE);
+                ctx.lineTo(canvas.width, i * BLOCK_SIZE);
+                ctx.stroke();
+            }
+            for (let i = 0; i <= COLS; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * BLOCK_SIZE, 0);
+                ctx.lineTo(i * BLOCK_SIZE, canvas.height);
+                ctx.stroke();
+            }
+
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    if (board[y][x]) {
+                        drawBlock(x, y, board[y][x]);
+                    }
+                }
+            }
+
+            if (currentPiece) {
+                drawPiece(currentPiece);
+            }
+            drawNextPiece();
+        }
+
+        function drawBlock(x, y, color) {
+            ctx.fillStyle = color;
+            ctx.fillRect(x * BLOCK_SIZE, y * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
+            ctx.strokeStyle = '#000';
+            ctx.strokeRect(x * BLOCK_SIZE, y * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.fillRect(x * BLOCK_SIZE + 2, y * BLOCK_SIZE + 2, BLOCK_SIZE / 2, BLOCK_SIZE / 2);
+        }
+
+        function drawPiece(piece) {
+            piece.shape.forEach((row, y) => {
+                row.forEach((value, x) => {
+                    if (value) {
+                        drawBlock(piece.x + x, piece.y + y, piece.color);
+                    }
+                });
+            });
+        }
+
+        function drawNextPiece() {
+            nextCtx.fillStyle = '#000';
+            nextCtx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+            if (nextPiece) {
+                const offsetX = (4 - nextPiece.shape[0].length) / 2;
+                const offsetY = (4 - nextPiece.shape.length) / 2;
+                nextPiece.shape.forEach((row, y) => {
+                    row.forEach((value, x) => {
+                        if (value) {
+                            nextCtx.fillStyle = nextPiece.color;
+                            nextCtx.fillRect((offsetX + x) * BLOCK_SIZE, (offsetY + y) * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
+                            nextCtx.strokeStyle = '#000';
+                            nextCtx.strokeRect((offsetX + x) * BLOCK_SIZE, (offsetY + y) * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
+                        }
+                    });
+                });
+            }
+        }
+
+        function checkCollision(piece, offsetX = 0, offsetY = 0) {
+            return piece.shape.some((row, y) => {
+                return row.some((value, x) => {
+                    if (!value) return false;
+                    const newX = piece.x + x + offsetX;
+                    const newY = piece.y + y + offsetY;
+                    return newX < 0 || newX >= COLS || newY >= ROWS ||
+                           (newY >= 0 && board[newY][newX]);
+                });
+            });
+        }
+
+        function moveLeft() {
+            if (!checkCollision(currentPiece, -1, 0)) currentPiece.x--;
+        }
+
+        function moveRight() {
+            if (!checkCollision(currentPiece, 1, 0)) currentPiece.x++;
+        }
+
+        function moveDown() {
+            if (!checkCollision(currentPiece, 0, 1)) {
+                currentPiece.y++;
+            } else {
+                placePiece();
+            }
+        }
+
+        function rotate() {
+            const rotated = currentPiece.shape[0].map((_, i) =>
+                currentPiece.shape.map(row => row[i]).reverse()
+            );
+            const oldShape = currentPiece.shape;
+            currentPiece.shape = rotated;
+            if (checkCollision(currentPiece)) {
+                currentPiece.shape = oldShape;
+            }
+        }
+
+        function hardDrop() {
+            while (!checkCollision(currentPiece, 0, 1)) {
+                currentPiece.y++;
+                score += 2;
+            }
+            placePiece();
+        }
+
+        function placePiece() {
+            currentPiece.shape.forEach((row, y) => {
+                row.forEach((value, x) => {
+                    if (value) {
+                        const boardY = currentPiece.y + y;
+                        if (boardY >= 0) {
+                            board[boardY][currentPiece.x + x] = currentPiece.color;
+                        }
+                    }
+                });
+            });
+
+            clearLines();
+            currentPiece = nextPiece;
+            nextPiece = createPiece();
+
+            if (checkCollision(currentPiece)) {
+                gameOver();
+            }
+        }
+
+        function clearLines() {
+            let linesCleared = 0;
+            for (let y = ROWS - 1; y >= 0; y--) {
+                if (board[y].every(cell => cell !== 0)) {
+                    board.splice(y, 1);
+                    board.unshift(Array(COLS).fill(0));
+                    linesCleared++;
+                    y++;
+                }
+            }
+            if (linesCleared > 0) {
+                lines += linesCleared;
+                score += [0, 100, 300, 500, 800][linesCleared] * level;
+                level = Math.floor(lines / 10) + 1;
+                dropInterval = Math.max(100, 1000 - (level - 1) * 100);
+                updateDisplay();
+            }
+        }
+
+        function updateDisplay() {
+            document.getElementById('score').textContent = score.toLocaleString();
+            document.getElementById('level').textContent = level;
+            document.getElementById('lines').textContent = lines;
+        }
+
+        function handleKeyPress(e) {
+            if (!gameStarted || isPaused) {
+                if (e.key === 'p' || e.key === 'P') togglePause();
+                return;
+            }
+            switch(e.key) {
+                case 'ArrowLeft': moveLeft(); break;
+                case 'ArrowRight': moveRight(); break;
+                case 'ArrowDown': moveDown(); score += 1; updateDisplay(); break;
+                case 'ArrowUp': rotate(); break;
+                case ' ': hardDrop(); break;
+                case 'p': case 'P': togglePause(); break;
+            }
+            e.preventDefault();
+        }
+
+        function togglePause() {
+            if (!gameStarted) return;
+            isPaused = !isPaused;
+            document.getElementById('pauseBtn').textContent = isPaused ? '继续' : '暂停';
+        }
+
+        function gameOver() {
+            clearInterval(gameLoop);
+            gameStarted = false;
+
+            document.getElementById('finalName').textContent = playerNickname;
+            document.getElementById('finalScore').textContent = score.toLocaleString();
+            document.getElementById('finalLevel').textContent = level;
+            document.getElementById('finalLines').textContent = lines;
+            document.getElementById('gameOver').style.display = 'flex';
+
+            saveGlobalScore();
+        }
+
+        function restartGame() {
+            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('pauseBtn').disabled = true;
+            startGame();
+        }
+    </script>
+</body>
+</html>
